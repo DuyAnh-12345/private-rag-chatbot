@@ -121,3 +121,42 @@ def test_distant_result_is_rejected():
 
     assert response == NO_ANSWER
     assert sources == []
+
+
+def test_follow_up_question_uses_history_for_search():
+    class RecordingClient(FakeClient):
+        def __init__(self):
+            self.embedded_inputs = []
+            self.chat_messages = []
+
+        def embed(self, model, input):
+            self.embedded_inputs.append(input)
+            return super().embed(model, input)
+
+        def chat(self, model, messages):
+            self.chat_messages.append(messages)
+            if len(self.chat_messages) == 1:
+                return SimpleNamespace(
+                    message=SimpleNamespace(content="What is Project Atlas's deadline?")
+                )
+            return SimpleNamespace(
+                message=SimpleNamespace(content="The deadline is 30 June 2027.")
+            )
+
+    store = FakeStore()
+    client = RecordingClient()
+    ingest("atlas.txt", b"Project Atlas deadline: 30 June 2027.", client, store)
+    history = [
+        {"role": "user", "content": "Who manages Project Atlas?"},
+        {"role": "assistant", "content": "Linh Tran."},
+    ]
+
+    response, sources = answer("What about its deadline?", history, client, store)
+
+    assert client.embedded_inputs[-1] == "What is Project Atlas's deadline?"
+    assert client.chat_messages[-1][-1] == {
+        "role": "user",
+        "content": "What about its deadline?",
+    }
+    assert response == "The deadline is 30 June 2027."
+    assert sources == [("atlas.txt", 0, "Project Atlas deadline: 30 June 2027.")]

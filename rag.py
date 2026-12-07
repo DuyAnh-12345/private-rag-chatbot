@@ -121,6 +121,31 @@ def delete_document(document_id, store=None):
     return len(ids)
 
 
+def rewrite_question(question, history, client, chat_model):
+    conversation = "\n".join(
+        f"{message['role']}: {message['content']}"
+        for message in history[-6:]
+    )
+    response = client.chat(
+        model=chat_model,
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "Rewrite the latest question as a standalone search question "
+                    "using the conversation history. Return only the rewritten "
+                    "question. Do not answer it."
+                ),
+            },
+            {
+                "role": "user",
+                "content": f"Conversation:\n{conversation}\n\nLatest question: {question}",
+            },
+        ],
+    )
+    return response.message.content.strip() or question
+
+
 def answer(question, history=None, client=None, store=None):
     if not question.strip():
         return NO_ANSWER, []
@@ -129,7 +154,10 @@ def answer(question, history=None, client=None, store=None):
     if store.count() == 0:
         return NO_ANSWER, []
     chat_model, embed_model = models()
-    vector = client.embed(model=embed_model, input=question).embeddings[0]
+    search_question = question
+    if history:
+        search_question = rewrite_question(question, history, client, chat_model)
+    vector = client.embed(model=embed_model, input=search_question).embeddings[0]
     result = store.query(query_embeddings=[vector], n_results=min(4, store.count()), include=["documents", "metadatas", "distances"])
     matches = [(text, meta) for text, meta, distance in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]) if distance <= 0.85]
     if not matches:
