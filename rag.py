@@ -139,5 +139,17 @@ def answer(question, history=None, client=None, store=None):
     messages.extend((history or [])[-6:])
     messages.append({"role": "user", "content": question})
     response = client.chat(model=chat_model, messages=messages)
+    answer_text = response.message.content.strip()
+
+    refusal_phrases = (
+        "don't have",
+        "do not have",
+        "not enough information",
+        "don't have that information",
+        "not mentioned",
+    )
+    if any(phrase in answer_text.lower() for phrase in refusal_phrases):
+        return NO_ANSWER, []
+
     sources = list(dict.fromkeys((meta["source"], meta["page"]) for _, meta in matches))
-    return response.message.content, sources
+    return answer_text, sources
