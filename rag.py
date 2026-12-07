@@ -58,18 +58,67 @@ def ingest(filename, content, client=None, store=None):
     client = client or check_ollama()
     store = store or collection()
     _, embed_model = models()
-    texts, metadata = [], []
+
+    document_id = hashlib.sha256(filename.encode("utf-8")).hexdigest()
+    texts = []
+    metadata = []
+
     for text, page in extract(filename, content):
         for part in chunks(text):
             texts.append(part)
-            metadata.append({"source": filename, "page": page or 0})
+            metadata.append({
+                "document_id": document_id,
+                "source": filename,
+                "page": page or 0,
+            })
+
     if not texts:
         raise ValueError("No readable text was found in this file.")
+
     vectors = client.embed(model=embed_model, input=texts).embeddings
-    digest = hashlib.sha256(content).hexdigest()
-    ids = [f"{digest}:{index}" for index in range(len(texts))]
-    store.upsert(ids=ids, documents=texts, metadatas=metadata, embeddings=vectors)
+    new_ids = [f"{document_id}:{index}" for index in range(len(texts))]
+    old_ids = store.get(where={"document_id": document_id})["ids"]
+
+    store.upsert(
+        ids=new_ids,
+        documents=texts,
+        metadatas=metadata,
+        embeddings=vectors,
+    )
+
+    leftover_ids = list(set(old_ids) - set(new_ids))
+    if leftover_ids:
+        store.delete(ids=leftover_ids)
+
     return len(texts)
+
+def list_documents(store=None):
+    store = store or collection()
+    records = store.get(include=["metadatas"])
+
+    documents = {}
+    for metadata in records["metadatas"]:
+        document_id = metadata.get("document_id")
+        if document_id is None:
+            continue
+
+        if document_id not in documents:
+            documents[document_id] = {
+                "id": document_id,
+                "filename": metadata["source"],
+                "chunks": 0,
+            }
+        documents[document_id]["chunks"] += 1
+
+    return sorted(documents.values(), key=lambda item: item["filename"])
+
+
+def delete_document(document_id, store=None):
+    store = store or collection()
+    ids = store.get(where={"document_id": document_id})["ids"]
+    if ids:
+        store.delete(ids=ids)
+    return len(ids)
 
 
 def answer(question, history=None, client=None, store=None):

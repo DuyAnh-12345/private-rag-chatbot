@@ -1,6 +1,6 @@
 import streamlit as st
 
-from rag import answer, check_ollama, collection, ingest
+from rag import answer, check_ollama, collection, ingest, list_documents, delete_document
 
 st.set_page_config(page_title="Private RAG Chatbot")
 st.title("Chat with your documents")
@@ -23,6 +23,16 @@ with st.sidebar:
             except Exception as exc:
                 st.error(f"{upload.name}: {exc}")
     st.caption(f"{store.count()} chunks indexed")
+
+    st.subheader("Indexed files")
+    for document in list_documents(store):
+        st.write(f"{document['filename']} — {document['chunks']} chunks")
+        if st.button(
+            f"Delete {document['filename']}",
+            key=f"delete-{document['id']}",
+        ):
+            delete_document(document["id"], store)
+            st.rerun()
     if st.button("Clear conversation"):
         st.session_state.messages = []
         st.rerun()
