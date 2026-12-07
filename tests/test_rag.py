@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from rag import NO_ANSWER, answer, chunks, extract, ingest, list_documents, delete_document
+from rag import NO_ANSWER, answer, chunks, extract, ingest, list_documents, delete_document, summarize_document
 
 
 class FakeClient:
@@ -33,6 +33,7 @@ class FakeStore:
         return {
             "ids": [chunk_id for chunk_id, _ in matches],
             "metadatas": [record["metadata"] for _, record in matches],
+            "documents": [record["document"] for _, record in matches],
         }
 
     def delete(self, ids):
@@ -160,3 +161,63 @@ def test_follow_up_question_uses_history_for_search():
     }
     assert response == "The deadline is 30 June 2027."
     assert sources == [("atlas.txt", 0, "Project Atlas deadline: 30 June 2027.")]
+
+
+def test_summarize_short_document():
+    store = FakeStore()
+    client = FakeClient()
+    ingest("atlas.txt", b"Project Atlas deadline: 30 June 2027.", client, store)
+    document_id = list_documents(store)[0]["id"]
+
+    assert summarize_document(document_id, client, store) == "The policy allows remote work."
+
+
+def test_summarize_preserves_full_final_response():
+    class LongSummaryClient(FakeClient):
+        def chat(self, model, messages):
+            return SimpleNamespace(message=SimpleNamespace(content="Summary " * 200))
+
+    store = FakeStore()
+    client = LongSummaryClient()
+    ingest("notes.txt", b"A short document.", client, store)
+    document_id = list_documents(store)[0]["id"]
+
+    assert summarize_document(document_id, client, store) == ("Summary " * 200).strip()
+
+
+def test_summarize_missing_document():
+    import pytest
+
+    with pytest.raises(ValueError, match="Document not found"):
+        summarize_document("missing", FakeClient(), FakeStore())
+
+
+def test_summarize_multiple_chunks_in_order_without_other_documents():
+    class RecordingClient(FakeClient):
+        def __init__(self):
+            self.prompts = []
+
+        def chat(self, model, messages):
+            self.prompts.append(messages[-1]["content"])
+            return SimpleNamespace(message=SimpleNamespace(content="Brief summary."))
+
+    store = FakeStore()
+    for index in reversed(range(12)):
+        store.records[f"target:{index}"] = {
+            "document": f"Part {index} " + "x" * 790,
+            "metadata": {"document_id": "target", "source": "target.txt", "page": 0},
+        }
+    store.records["other:0"] = {
+        "document": "Other document content",
+        "metadata": {"document_id": "other", "source": "other.txt", "page": 0},
+    }
+    client = RecordingClient()
+    progress_messages = []
+
+    assert summarize_document("target", client, store, progress_messages.append) == "Brief summary."
+    assert len(client.prompts) > 1
+    assert progress_messages
+    assert client.prompts[0].index("Part 0") < client.prompts[0].index("Part 1")
+    assert client.prompts[0].startswith("Document excerpts:")
+    assert client.prompts[-1].startswith("Partial summaries:")
+    assert all("Other document content" not in prompt for prompt in client.prompts)

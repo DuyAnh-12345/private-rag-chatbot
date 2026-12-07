@@ -19,4 +19,6 @@ Set environment variables from `.env.example` if you use another Ollama host or 
 
 Upload files in the sidebar, click **Index files**, and ask questions. Sources include filenames and PDF page numbers. Local data stays in `data/`, which Git ignores.
 
+Use **Summarize** next to an indexed file to summarize that entire document. Longer files are summarized in groups before a final summary is generated.
+
 Run tests with `pytest -q`.

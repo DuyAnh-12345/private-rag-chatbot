@@ -1,6 +1,6 @@
 import streamlit as st
 
-from rag import answer, check_ollama, collection, ingest, list_documents, delete_document
+from rag import answer, check_ollama, collection, ingest, list_documents, delete_document, summarize_document
 
 st.set_page_config(page_title="Private RAG Chatbot")
 st.title("Chat with your documents")
@@ -19,6 +19,7 @@ with st.sidebar:
         for upload in uploads:
             try:
                 count = ingest(upload.name, upload.getvalue(), client, store)
+                st.session_state.pop("summary", None)
                 st.success(f"{upload.name}: {count} chunks indexed")
             except Exception as exc:
                 st.error(f"{upload.name}: {exc}")
@@ -27,11 +28,32 @@ with st.sidebar:
     st.subheader("Indexed files")
     for document in list_documents(store):
         st.write(f"{document['filename']} — {document['chunks']} chunks")
+        if st.button("Summarize", key=f"summarize-{document['id']}"):
+            try:
+                with st.status(f"Summarizing {document['filename']}...") as status:
+                    summary = summarize_document(
+                        document["id"], client, store,
+                        progress=lambda message: status.update(label=message),
+                    )
+                    status.update(label="Summary ready", state="complete")
+                st.session_state.summary = {
+                    "document_id": document["id"],
+                    "filename": document["filename"],
+                    "text": summary,
+                }
+            except Exception as exc:
+                status.update(label="Summary failed", state="error")
+                st.error(str(exc))
+        if st.session_state.get("summary", {}).get("document_id") == document["id"]:
+            st.markdown("**Summary**")
+            st.write(st.session_state.summary["text"])
         if st.button(
             f"Delete {document['filename']}",
             key=f"delete-{document['id']}",
         ):
             delete_document(document["id"], store)
+            if st.session_state.get("summary", {}).get("document_id") == document["id"]:
+                st.session_state.pop("summary", None)
             st.rerun()
     if st.button("Clear conversation"):
         st.session_state.messages = []

@@ -121,6 +121,81 @@ def delete_document(document_id, store=None):
     return len(ids)
 
 
+def summarize_document(document_id, client=None, store=None, progress=None):
+    client = client or check_ollama()
+    store = store or collection()
+    records = store.get(
+        where={"document_id": document_id},
+        include=["documents", "metadatas"],
+    )
+    if not records["ids"]:
+        raise ValueError("Document not found in the knowledge base.")
+
+    ordered = sorted(
+        zip(records["ids"], records["documents"], records["metadatas"]),
+        key=lambda record: int(record[0].rsplit(":", 1)[1]),
+    )
+    parts = [
+        f"Page {metadata['page']}:\n{text}" if metadata["page"] else text
+        for _, text, metadata in ordered
+    ]
+    chat_model, _ = models()
+    combining_summaries = False
+
+    while True:
+        groups = []
+        group = []
+        group_length = 0
+        for part in parts:
+            if group and group_length + len(part) > 5000:
+                groups.append(group)
+                group = []
+                group_length = 0
+            group.append(part)
+            group_length += len(part)
+        if group:
+            groups.append(group)
+
+        if combining_summaries:
+            instruction = (
+                "Combine the following partial summaries of the same document "
+                "into one coherent summary. They are summaries of document "
+                "excerpts, so use their information directly. Preserve the main "
+                "topics and facts without adding unsupported details."
+            )
+            input_label = "Partial summaries:\n\n"
+        else:
+            instruction = (
+                "Summarize the following document excerpts. Preserve the main "
+                "topics and important facts. Do not add unsupported details."
+            )
+            input_label = "Document excerpts:\n\n"
+
+        summaries = []
+        for index, group in enumerate(groups, 1):
+            if progress:
+                progress(f"Summarizing section {index} of {len(groups)}...")
+            response = client.chat(
+                model=chat_model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": instruction,
+                    },
+                    {"role": "user", "content": input_label + "\n\n".join(group)},
+                ],
+            )
+            summary = response.message.content.strip()
+            if not summary:
+                raise ValueError("Ollama returned an empty summary.")
+            summaries.append(summary if len(groups) == 1 else summary[:1000])
+
+        if len(summaries) == 1:
+            return summaries[0]
+        parts = summaries
+        combining_summaries = True
+
+
 def rewrite_question(question, history, client, chat_model):
     conversation = "\n".join(
         f"{message['role']}: {message['content']}"
