@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from rag import NO_ANSWER, answer, chunks, extract, ingest
+from rag import NO_ANSWER, answer, chunks, extract, ingest, list_documents, delete_document
 
 
 class FakeClient:
@@ -14,19 +14,40 @@ class FakeClient:
 
 class FakeStore:
     def __init__(self):
-        self.documents = []
-        self.metadatas = []
+        self.records = {}
 
     def upsert(self, ids, documents, metadatas, embeddings):
-        self.documents = documents
-        self.metadatas = metadatas
+        for chunk_id, text, metadata in zip(ids, documents, metadatas):
+            self.records[chunk_id] = {
+                "document": text,
+                "metadata": metadata
+            }
+    def get(self, where=None, include=None):
+        matches = [
+            (chunk_id, record)
+            for chunk_id, record in self.records.items()
+            if where is None
+            or all(record["metadata"].get(key) == value for key, value in where.items())
+        ]
+        return {
+            "ids": [chunk_id for chunk_id, _ in matches],
+            "metadatas": [record["metadata"] for _, record in matches], 
+        }
 
+    def delete(self, ids):
+        for chunk_id in ids:
+            self.records.pop(chunk_id, None)
+    
     def count(self):
-        return len(self.documents)
+        return len(self.records)
 
     def query(self, **kwargs):
-        return {"documents": [self.documents], "metadatas": [self.metadatas], "distances": [[0.1] * len(self.documents)]}
-
+        records = list(self.records.values())
+        return {
+            "documents": [[record["document"] for record in records]],
+            "metadatas": [[record["metadata"] for record in records]],
+            "distances": [[0.1] * len(records)],
+        }
 
 def test_extract_and_chunk():
     assert extract("notes.md", b"# Policy\nRemote work")[0][0].endswith("Remote work")
@@ -38,7 +59,10 @@ def test_ingest_and_answer():
     store = FakeStore()
     client = FakeClient()
     assert ingest("policy.txt", b"Remote work is allowed.", client, store) == 1
-    assert store.metadatas == [{"source": "policy.txt", "page": 0}]
+    documents = list_documents(store)
+    assert len(documents) == 1
+    assert documents[0]["filename"] == "policy.txt"
+    assert documents[0]["chunks"] == 1  
     response, sources = answer("What is the policy?", client=client, store=store)
     assert "remote work" in response.lower()
     assert sources == [("policy.txt", 0)]
@@ -46,3 +70,32 @@ def test_ingest_and_answer():
 
 def test_no_documents():
     assert answer("Unrelated question", client=FakeClient(), store=FakeStore()) == (NO_ANSWER, [])
+
+def test_reupload_replaces_old_chunks():
+    store = FakeStore()
+    client = FakeClient()
+
+    ingest("notes.txt", b"First version. " * 200, client, store)
+    first_count = store.count()
+    assert first_count > 1
+
+    ingest("notes.txt", b"Short revised version.", client, store)
+
+    assert store.count() == 1
+    assert len(list_documents(store)) == 1
+    assert list(store.records.values())[0]["document"] == "Short revised version."
+
+
+def test_delete_one_document():
+    store = FakeStore()
+    client = FakeClient()
+
+    ingest("notes.txt", b"Notes content.", client, store)
+    ingest("other.txt", b"Other content.", client, store)
+
+    documents = list_documents(store)
+    notes = next(item for item in documents if item["filename"] == "notes.txt")
+
+    assert delete_document(notes["id"], store) == 1
+    assert store.count() == 1
+    assert [item["filename"] for item in list_documents(store)] == ["other.txt"]
