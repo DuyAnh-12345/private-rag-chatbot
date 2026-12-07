@@ -7,6 +7,9 @@ import chromadb
 import ollama
 from pypdf import PdfReader
 
+from extra_loaders import extract_extra
+from retrieval import mmr_select
+
 DATA_DIR = Path(__file__).resolve().parent / "data" / "chroma"
 NO_ANSWER = "I don't have enough information in the uploaded documents to answer that."
 
@@ -45,7 +48,9 @@ def extract(filename, content):
         return pages
     if suffix in {".txt", ".md"}:
         return [(content.decode("utf-8-sig").strip(), None)]
-    raise ValueError("Supported files are PDF, TXT, and Markdown.")
+    if suffix in {".csv", ".docx", ".html"}:
+        return extract_extra(filename, content)
+    raise ValueError("Supported files are PDF, TXT, Markdown, CSV, DOCX, and HTML.")
 
 
 def chunks(text, size=1000, overlap=150):
@@ -221,7 +226,7 @@ def rewrite_question(question, history, client, chat_model):
     return response.message.content.strip() or question
 
 
-def answer(question, history=None, client=None, store=None):
+def answer(question, history=None, client=None, store=None, retrieval_strategy="similarity"):
     if not question.strip():
         return NO_ANSWER, []
     client = client or check_ollama()
@@ -233,8 +238,39 @@ def answer(question, history=None, client=None, store=None):
     if history:
         search_question = rewrite_question(question, history, client, chat_model)
     vector = client.embed(model=embed_model, input=search_question).embeddings[0]
-    result = store.query(query_embeddings=[vector], n_results=min(4, store.count()), include=["documents", "metadatas", "distances"])
-    matches = [(text, meta) for text, meta, distance in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]) if distance <= 0.85]
+    if retrieval_strategy == "mmr":
+        result = store.query(
+            query_embeddings=[vector],
+            n_results=min(16, store.count()),
+            include=["documents", "metadatas", "distances", "embeddings"],
+        )
+        candidates = [
+            {"id": chunk_id, "document": text, "metadata": metadata,
+             "distance": distance, "embedding": embedding}
+            for chunk_id, text, metadata, distance, embedding in zip(
+                result["ids"][0], result["documents"][0], result["metadatas"][0],
+                result["distances"][0], result["embeddings"][0],
+            )
+            if distance <= 0.85
+        ]
+        matches = [
+            (candidate["document"], candidate["metadata"])
+            for candidate in mmr_select(vector, candidates, top_k=4)
+        ]
+    elif retrieval_strategy == "similarity":
+        result = store.query(
+            query_embeddings=[vector], n_results=min(4, store.count()),
+            include=["documents", "metadatas", "distances"],
+        )
+        matches = [
+            (text, metadata)
+            for text, metadata, distance in zip(
+                result["documents"][0], result["metadatas"][0], result["distances"][0]
+            )
+            if distance <= 0.85
+        ]
+    else:
+        raise ValueError(f"Unknown retrieval strategy: {retrieval_strategy}")
     if not matches:
         return NO_ANSWER, []
     context = "\n\n".join(f"[{index}] {meta['source']} page {meta['page']}: {text}" for index, (text, meta) in enumerate(matches, 1))

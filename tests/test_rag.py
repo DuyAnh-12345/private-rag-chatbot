@@ -18,10 +18,11 @@ class FakeStore:
         self.distance = distance
 
     def upsert(self, ids, documents, metadatas, embeddings):
-        for chunk_id, text, metadata in zip(ids, documents, metadatas):
+        for chunk_id, text, metadata, embedding in zip(ids, documents, metadatas, embeddings):
             self.records[chunk_id] = {
                 "document": text,
-                "metadata": metadata
+                "metadata": metadata,
+                "embedding": embedding,
             }
     def get(self, where=None, include=None):
         matches = [
@@ -46,9 +47,11 @@ class FakeStore:
     def query(self, **kwargs):
         records = list(self.records.values())
         return {
+            "ids": [[chunk_id for chunk_id in self.records]],
             "documents": [[record["document"] for record in records]],
             "metadatas": [[record["metadata"] for record in records]],
             "distances": [[self.distance] * len(records)],
+            "embeddings": [[record.get("embedding", [1.0, 0.0]) for record in records]],
         }
 
 def test_extract_and_chunk():
@@ -122,6 +125,29 @@ def test_distant_result_is_rejected():
 
     assert response == NO_ANSWER
     assert sources == []
+
+
+def test_mmr_answer_uses_retrieved_documents():
+    store = FakeStore()
+    client = FakeClient()
+    ingest("notes.txt", b"Remote work is allowed.", client, store)
+
+    response, sources = answer(
+        "What is the policy?", client=client, store=store,
+        retrieval_strategy="mmr",
+    )
+
+    assert "remote work" in response.lower()
+    assert sources == [("notes.txt", 0, "Remote work is allowed.")]
+
+
+def test_ingest_csv_through_document_pipeline():
+    store = FakeStore()
+    count = ingest("people.csv", b"Name,Role\nLinh,Manager\nMinh,Designer\n", FakeClient(), store)
+
+    assert count == 2
+    assert list_documents(store)[0]["filename"] == "people.csv"
+    assert any("Name: Linh" in record["document"] for record in store.records.values())
 
 
 def test_follow_up_question_uses_history_for_search():

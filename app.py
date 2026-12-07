@@ -14,7 +14,10 @@ except Exception as exc:
 
 with st.sidebar:
     st.header("Documents")
-    uploads = st.file_uploader("Add files", type=["pdf", "txt", "md"], accept_multiple_files=True)
+    uploads = st.file_uploader(
+        "Add files", type=["pdf", "txt", "md", "csv", "docx", "html"],
+        accept_multiple_files=True,
+    )
     if st.button("Index files", disabled=not uploads):
         for upload in uploads:
             try:
@@ -24,6 +27,7 @@ with st.sidebar:
             except Exception as exc:
                 st.error(f"{upload.name}: {exc}")
     st.caption(f"{store.count()} chunks indexed")
+    retrieval_strategy = st.selectbox("Search strategy", ["similarity", "mmr"])
 
     st.subheader("Indexed files")
     for document in list_documents(store):
@@ -66,18 +70,20 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
         if message.get("sources"):
-            st.write("Retrieved excerpts:")
-            for source in message["sources"]:
-                name, page = source[:2]
-                st.caption(f"{name}" + (f" — p. {page}" if page else ""))
-                if len(source) > 2:
-                    st.text(source[2])
+            with st.expander("Retrieved excerpts", expanded=False):
+                for source in message["sources"]:
+                    name, page = source[:2]
+                    st.caption(f"{name}" + (f" — p. {page}" if page else ""))
+                    if len(source) > 2:
+                        st.text(source[2])
 
 if question := st.chat_input("Ask about your documents"):
     history = [{"role": item["role"], "content": item["content"]} for item in st.session_state.messages]
     st.session_state.messages.append({"role": "user", "content": question})
     try:
-        response, sources = answer(question, history, client, store)
+        response, sources = answer(
+            question, history, client, store, retrieval_strategy=retrieval_strategy
+        )
     except Exception as exc:
         st.error(str(exc))
     else:
