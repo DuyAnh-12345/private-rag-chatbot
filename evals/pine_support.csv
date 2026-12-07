@@ -1,0 +1,5 @@
+issue_type,channel,first_response_sla,resolution_target,owner
+billing,email,4 hours,3 business days,Finance Support
+outage,status portal,15 minutes,4 hours,Site Reliability
+access,help desk,1 hour,1 business day,Identity Team
+cancellation,email,2 business days,5 business days,Customer Success

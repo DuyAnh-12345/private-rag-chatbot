@@ -1,0 +1,9 @@
+Harbor onboarding guide
+
+New employee orientation takes place on Monday at 09:30 AM.
+Rafael Ortiz is the onboarding manager.
+New hires collect their badge from reception desk B.
+The VPN account is provisioned within 24 hours of the start date.
+Security training must be completed within seven days of starting.
+Departing employees return their laptop to IT on their last working day.
+For onboarding access problems, contact the #it-help channel.

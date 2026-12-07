@@ -1,0 +1,3 @@
+{"id":"atlas-manager","question":"Who manages Project Atlas?","should_refuse":false,"accepted_answers":["Linh Tran"],"expected_sources":["atlas.txt"]}
+{"id":"atlas-meeting","question":"When does the Atlas team meet?","should_refuse":false,"accepted_answers":["Tuesday at 10:00 AM","Tuesday at 10 AM"],"expected_sources":["atlas.txt"]}
+{"id":"atlas-budget","question":"What is the Atlas budget?","should_refuse":true}

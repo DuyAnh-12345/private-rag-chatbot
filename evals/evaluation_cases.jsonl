@@ -1,0 +1,36 @@
+{"id":"orion-version","question":"What is the current Project Orion release version?","should_refuse":false,"accepted_answers":["2.4.1"],"expected_sources":["orion_release.md"]}
+{"id":"orion-owner","question":"Who owns the Orion release?","should_refuse":false,"accepted_answers":["Maya Chen"],"expected_sources":["orion_release.md"]}
+{"id":"orion-freeze","question":"When is the Orion code freeze?","should_refuse":false,"accepted_answers":["10 September 2027","September 10, 2027","10 Sep 2027"],"expected_sources":["orion_release.md"]}
+{"id":"orion-date","question":"On what date is version 2.4.1 planned for release?","should_refuse":false,"accepted_answers":["18 September 2027","September 18, 2027","18 Sep 2027"],"expected_sources":["orion_release.md"]}
+{"id":"orion-window","question":"At what time does the Orion deployment window begin?","should_refuse":false,"accepted_answers":["02:00 UTC","2:00 UTC","2 AM UTC"],"expected_sources":["orion_release.md"]}
+{"id":"orion-rollback","question":"What error-rate condition triggers an Orion rollback?","should_refuse":false,"accepted_answers":["2% for five consecutive minutes","2% for 5 consecutive minutes","exceeds 2% for five consecutive minutes"],"expected_sources":["orion_release.md"]}
+{"id":"orion-backups","question":"How long are Orion release backups kept?","should_refuse":false,"accepted_answers":["14 days","fourteen days"],"expected_sources":["orion_release.md"]}
+{"id":"harbor-orientation","question":"When does Harbor new employee orientation take place?","should_refuse":false,"accepted_answers":["Monday at 09:30 AM","Monday at 9:30 AM","Monday at 09:30"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"harbor-manager","question":"Who is the Harbor onboarding manager?","should_refuse":false,"accepted_answers":["Rafael Ortiz"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"harbor-badge","question":"Where do Harbor new hires collect their badges?","should_refuse":false,"accepted_answers":["reception desk B","desk B"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"harbor-vpn","question":"How soon is a Harbor new hire's VPN account provisioned?","should_refuse":false,"accepted_answers":["within 24 hours","24 hours"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"harbor-training","question":"What is the deadline for Harbor security training?","should_refuse":false,"accepted_answers":["within seven days","within 7 days","seven days","7 days"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"harbor-laptop","question":"When must a departing Harbor employee return their laptop?","should_refuse":false,"accepted_answers":["last working day"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"harbor-help","question":"Which channel handles Harbor onboarding access problems?","should_refuse":false,"accepted_answers":["#it-help","it-help"],"expected_sources":["harbor_onboarding.txt"]}
+{"id":"pine-billing-response","question":"What is the first-response SLA for a Pine billing issue?","should_refuse":false,"accepted_answers":["4 hours","four hours"],"expected_sources":["pine_support.csv"]}
+{"id":"pine-outage-owner","question":"Which team owns Pine outage support?","should_refuse":false,"accepted_answers":["Site Reliability"],"expected_sources":["pine_support.csv"]}
+{"id":"pine-access-resolution","question":"What is Pine's resolution target for access issues?","should_refuse":false,"accepted_answers":["1 business day","one business day"],"expected_sources":["pine_support.csv"]}
+{"id":"pine-cancellation-channel","question":"Which channel should a Pine cancellation request use?","should_refuse":false,"accepted_answers":["email"],"expected_sources":["pine_support.csv"]}
+{"id":"pine-outage-response","question":"How fast should Pine first respond to an outage?","should_refuse":false,"accepted_answers":["15 minutes","fifteen minutes"],"expected_sources":["pine_support.csv"]}
+{"id":"pine-billing-resolution","question":"How long is Pine's billing resolution target?","should_refuse":false,"accepted_answers":["3 business days","three business days"],"expected_sources":["pine_support.csv"]}
+{"id":"pine-access-owner","question":"Who owns Pine access support?","should_refuse":false,"accepted_answers":["Identity Team"],"expected_sources":["pine_support.csv"]}
+{"id":"cedar-remote-days","question":"How many days per week may Cedar employees work remotely?","should_refuse":false,"accepted_answers":["three days","3 days"],"expected_sources":["cedar_policy.html"]}
+{"id":"cedar-approval","question":"Whose approval does Cedar remote work require?","should_refuse":false,"accepted_answers":["team lead"],"expected_sources":["cedar_policy.html"]}
+{"id":"cedar-allowance","question":"What is Cedar's annual home-office expense allowance?","should_refuse":false,"accepted_answers":["$500","500"],"expected_sources":["cedar_policy.html"]}
+{"id":"cedar-travel","question":"How far in advance should Cedar business travel be booked?","should_refuse":false,"accepted_answers":["14 days","fourteen days"],"expected_sources":["cedar_policy.html"]}
+{"id":"cedar-leave","question":"How much advance notice do Cedar annual leave requests need?","should_refuse":false,"accepted_answers":["five business days","5 business days"],"expected_sources":["cedar_policy.html"]}
+{"id":"cedar-retention","question":"How long does Cedar retain internal chat logs?","should_refuse":false,"accepted_answers":["90 days","ninety days"],"expected_sources":["cedar_policy.html"]}
+{"id":"cedar-privacy","question":"Where should Cedar personal-data questions be sent?","should_refuse":false,"accepted_answers":["privacy@cedar.example"],"expected_sources":["cedar_policy.html"]}
+{"id":"orion-budget-unknown","question":"What is Project Orion's release budget?","should_refuse":true}
+{"id":"orion-mobile-unknown","question":"Which Android versions does Project Orion support?","should_refuse":true}
+{"id":"harbor-salary-unknown","question":"What is the starting salary for Harbor new hires?","should_refuse":true}
+{"id":"harbor-parking-unknown","question":"Where do Harbor employees park their cars?","should_refuse":true}
+{"id":"pine-weekend-unknown","question":"What are Pine support's weekend opening hours?","should_refuse":true}
+{"id":"pine-refund-unknown","question":"What percentage of Pine cancellations receive a refund?","should_refuse":true}
+{"id":"cedar-location-unknown","question":"What is Cedar's office street address?","should_refuse":true}
+{"id":"cedar-parental-unknown","question":"How many weeks of parental leave does Cedar provide?","should_refuse":true}
