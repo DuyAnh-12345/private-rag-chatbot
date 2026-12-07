@@ -66,7 +66,7 @@ def test_ingest_and_answer():
     assert documents[0]["chunks"] == 1
     response, sources = answer("What is the policy?", client=client, store=store)
     assert "remote work" in response.lower()
-    assert sources == [("policy.txt", 0)]
+    assert sources == [("policy.txt", 0, "Remote work is allowed.")]
 
 
 def test_no_documents():
@@ -109,7 +109,7 @@ def test_relevant_result_is_used():
     response, sources = answer("Which loss was most robust?", client=client, store=store)
 
     assert "remote work" in response.lower()
-    assert sources == [("notes.txt", 0)]
+    assert sources == [("notes.txt", 0, "Huber loss was most robust.")]
 
 
 def test_distant_result_is_rejected():

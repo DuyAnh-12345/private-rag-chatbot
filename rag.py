@@ -151,5 +151,8 @@ def answer(question, history=None, client=None, store=None):
     if any(phrase in answer_text.lower() for phrase in refusal_phrases):
         return NO_ANSWER, []
 
-    sources = list(dict.fromkeys((meta["source"], meta["page"]) for _, meta in matches))
+    sources = list(dict.fromkeys(
+    (meta["source"], meta["page"], text[:200])
+    for text, meta in matches
+))
     return answer_text, sources

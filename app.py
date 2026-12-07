@@ -44,7 +44,12 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
         if message.get("sources"):
-            st.caption("Sources: " + ", ".join(f"{name}" + (f" p. {page}" if page else "") for name, page in message["sources"]))
+            st.write("Retrieved excerpts:")
+            for source in message["sources"]:
+                name, page = source[:2]
+                st.caption(f"{name}" + (f" — p. {page}" if page else ""))
+                if len(source) > 2:
+                    st.text(source[2])
 
 if question := st.chat_input("Ask about your documents"):
     history = [{"role": item["role"], "content": item["content"]} for item in st.session_state.messages]
