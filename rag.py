@@ -81,7 +81,7 @@ def ingest(filename, content, client=None, store=None):
 
     store.upsert(
         ids=new_ids,
-        documents=texts,
+        documents=texts,    
         metadatas=metadata,
         embeddings=vectors,
     )
@@ -131,7 +131,7 @@ def answer(question, history=None, client=None, store=None):
     chat_model, embed_model = models()
     vector = client.embed(model=embed_model, input=question).embeddings[0]
     result = store.query(query_embeddings=[vector], n_results=min(4, store.count()), include=["documents", "metadatas", "distances"])
-    matches = [(text, meta) for text, meta, distance in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]) if distance <= 0.7]
+    matches = [(text, meta) for text, meta, distance in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]) if distance <= 0.85]
     if not matches:
         return NO_ANSWER, []
     context = "\n\n".join(f"[{index}] {meta['source']} page {meta['page']}: {text}" for index, (text, meta) in enumerate(matches, 1))
