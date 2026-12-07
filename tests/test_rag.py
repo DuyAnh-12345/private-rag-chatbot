@@ -13,8 +13,9 @@ class FakeClient:
 
 
 class FakeStore:
-    def __init__(self):
+    def __init__(self, distance=0.1):
         self.records = {}
+        self.distance = distance
 
     def upsert(self, ids, documents, metadatas, embeddings):
         for chunk_id, text, metadata in zip(ids, documents, metadatas):
@@ -31,13 +32,13 @@ class FakeStore:
         ]
         return {
             "ids": [chunk_id for chunk_id, _ in matches],
-            "metadatas": [record["metadata"] for _, record in matches], 
+            "metadatas": [record["metadata"] for _, record in matches],
         }
 
     def delete(self, ids):
         for chunk_id in ids:
             self.records.pop(chunk_id, None)
-    
+
     def count(self):
         return len(self.records)
 
@@ -46,7 +47,7 @@ class FakeStore:
         return {
             "documents": [[record["document"] for record in records]],
             "metadatas": [[record["metadata"] for record in records]],
-            "distances": [[0.1] * len(records)],
+            "distances": [[self.distance] * len(records)],
         }
 
 def test_extract_and_chunk():
@@ -62,7 +63,7 @@ def test_ingest_and_answer():
     documents = list_documents(store)
     assert len(documents) == 1
     assert documents[0]["filename"] == "policy.txt"
-    assert documents[0]["chunks"] == 1  
+    assert documents[0]["chunks"] == 1
     response, sources = answer("What is the policy?", client=client, store=store)
     assert "remote work" in response.lower()
     assert sources == [("policy.txt", 0)]
@@ -99,3 +100,24 @@ def test_delete_one_document():
     assert delete_document(notes["id"], store) == 1
     assert store.count() == 1
     assert [item["filename"] for item in list_documents(store)] == ["other.txt"]
+
+def test_relevant_result_is_used():
+    store = FakeStore(distance=0.84)
+    client = FakeClient()
+    ingest("notes.txt", b"Huber loss was most robust.", client, store)
+
+    response, sources = answer("Which loss was most robust?", client=client, store=store)
+
+    assert "remote work" in response.lower()
+    assert sources == [("notes.txt", 0)]
+
+
+def test_distant_result_is_rejected():
+    store = FakeStore(distance=1.12)
+    client = FakeClient()
+    ingest("notes.txt", b"Huber loss was most robust.", client, store)
+
+    response, sources = answer("What is the vacation policy?", client=client, store=store)
+
+    assert response == NO_ANSWER
+    assert sources == []
